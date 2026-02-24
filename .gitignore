@@ -39,9 +39,7 @@ Thumbs.db
 desktop.ini
 
 # Generated output
-output/*.png
-output/*.dot
-output/*.drawio
+output/
 
 # Demo data repos (have their own git history)
 demo_data/bicep/bicep-demo/.git
