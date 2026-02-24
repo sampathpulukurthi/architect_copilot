@@ -1,8 +1,9 @@
-# Python Virtual Environment
+# Python Virtual Environments
 venv/
 env/
 ENV/
 .venv/
+arch_env/
 
 # Python Cache
 __pycache__/
@@ -11,7 +12,11 @@ __pycache__/
 *.so
 .Python
 
-# Videos folder
+# Environment variables
+.env
+.env.local
+
+# Videos
 video/
 videos/
 *.mp4
@@ -33,11 +38,16 @@ videos/
 Thumbs.db
 desktop.ini
 
-# Large demo repositories (already have their own git)
-bicep-demo/.git
-terraform-demo/.git
+# Generated output
+output/*.png
+output/*.dot
+output/*.drawio
 
-# Output files (optional - uncomment if you don't want to commit generated diagrams)
-# Arch_Diagrams/diagrams/*.png
-# Arch_Diagrams/diagrams/*.dot
-# Arch_Diagrams/diagrams/*.drawio
+# Demo data repos (have their own git history)
+demo_data/bicep/bicep-demo/.git
+demo_data/terraform/terraform-demo/.git
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
