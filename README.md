@@ -94,6 +94,11 @@ python scripts/generate.py --path /path/to/your/project --name my_app --run
 # From a GitHub repository:
 python scripts/generate.py --github https://github.com/owner/repo --name my_app --run
 
+
+python scripts/generate.py --github https://github.com/aws-samples/francis-genai-rag-chatbot --name rag_chatbot_app --run
+
+
+
 python scripts/generate.py --file description.txt --name address_parser --run
 
 

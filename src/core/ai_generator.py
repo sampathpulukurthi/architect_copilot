@@ -199,6 +199,13 @@ Description:
 
     def generate_from_codebase(self, codebase_summary: str, diagram_name: str) -> str:
         """Generate a diagram script from a codebase analysis summary."""
+        # ~4 chars per token; reserve ~8K tokens for system prompt + output → 22K token budget → 88K chars
+        # Use a conservative 60K chars (~15K tokens) to stay well within gpt-4o's 30K TPM limit
+        max_chars = 60_000
+        if len(codebase_summary) > max_chars:
+            print(f"   ⚠️  Summary truncated from {len(codebase_summary):,} to {max_chars:,} chars to fit model token limit.")
+            codebase_summary = codebase_summary[:max_chars] + "\n... [truncated for token limit]"
+
         user_prompt = f"""
 Analyze the following project and generate a Python architecture diagram script.
 

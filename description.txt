@@ -1,294 +1,53 @@
-## 1. **Purpose and Overview**
+## Project: E-Commerce Platform
 
-### **What is the Address Parser Accelerator?**
+### Overview
 
-The Address Parser accelerator is a full-stack application designed to automate, validate, and enhance the extraction and parsing of address data from unstructured or semi-structured text. Its primary goal is to convert raw address strings into structured, validated, and geocoded address components, leveraging both rule-based and AI/LLM-powered techniques. It provides a user-friendly dashboard for monitoring, validation, and configuration, making it suitable for data quality teams, address normalization pipelines, and any workflow requiring accurate address parsing at scale.
-
----
-
-## 2. **Expected Flow of Data**
-
-### **High-Level Data Flow**
-
-1. **Input**:  
-   - Users (via frontend or API) submit raw address strings for parsing.
-2. **Backend Processing**:  
-   - The backend receives the input, processes it through a series of parsing, validation, and enrichment steps.
-   - Parsing may involve heuristic, rule-based, and LLM (Large Language Model) methods.
-   - The parsed address is validated, scored, and optionally geocoded.
-   - Results, logs, and metrics are stored in a database.
-3. **Frontend Interaction**:  
-   - Users interact with a dashboard to view parsing results, validation statistics, error trends, and logs.
-   - Users can edit parsed results, review logs, and configure parsing options.
-4. **Output**:  
-   - Structured address data, validation feedback, and analytics are presented to the user or made available via API.
+A full-stack e-commerce platform that allows users to browse products, place orders,
+and track deliveries. The platform uses AI-powered recommendations to personalize
+the shopping experience.
 
 ---
 
-## 3. **Detailed Description: What It Does & How It Works**
+## Tech Stack
 
-### **Backend (Python/Django)**
-
-- **API Layer**:  
-  - Exposes RESTful endpoints for submitting addresses, retrieving parsed results, logs, and statistics.
-  - Handles authentication, request validation, and response formatting.
-
-- **Parsing Services**:  
-  - **Rule-Based Parsing**: Uses deterministic logic to split and interpret address components.
-  - **LLM Parsing**: Integrates with large language models (possibly via external APIs or local models) to parse complex or ambiguous addresses.
-  - **Heuristic & Comparison Scoring**: Assigns confidence scores to parsed results based on rules, heuristics, and model outputs.
-
-- **Validation & Enrichment**:  
-  - Validates parsed addresses against known standards (e.g., ISO tags).
-  - Optionally geocodes addresses to obtain latitude/longitude.
-  - Logs parsing activity and errors for audit and improvement.
-
-- **Database**:  
-  - Stores raw inputs, parsed outputs, logs, and user activity for traceability and analytics.
-
-- **Admin & Configuration**:  
-  - Django admin interface for managing data and configurations.
-  - API endpoints for updating parsing rules, LLM settings, and other options.
-
-### **Frontend (React + Vite + Tailwind CSS)**
-
-- **Dashboard**:  
-  - Displays parsing results, validation statistics, error trends, and activity logs.
-  - Interactive charts and cards for quick insights (e.g., error rates, validation success).
-  - Map section for visualizing geocoded addresses.
-
-- **Validation & Editing**:  
-  - Allows users to review and manually correct parsed addresses.
-  - Provides feedback mechanisms for improving parsing accuracy.
-
-- **Configuration Pages**:  
-  - UI for adjusting parsing settings, LLM options, and other backend configurations.
-
-- **API Integration**:  
-  - Communicates with the backend via REST API for all data operations.
-
----
-
-## 4. **Architecture / Tech Stack**
-
-### **Abstract Architecture**
-
-```
-[User] 
-   |
-   v
-[Frontend Dashboard (React)]
-   |
-   v
-[REST API (Django)]
-   |
-   v
-[Parsing & Validation Services]
-   |
-   v
-[Database & Storage]
-```
-
-- **Frontend**: User interface for input, review, and analytics.
-- **Backend API**: Handles requests, orchestrates parsing, validation, and logging.
-- **Parsing Services**: Core logic for address parsing (rule-based, LLM, heuristics).
-- **Database**: Stores all relevant data and logs.
-
----
-
-### **Detailed Architecture & Tech Stack**
-
-#### **Frontend**
-- **Framework**: React (with Vite for fast builds)
+### Frontend
+- **Framework**: React (Next.js)
 - **Styling**: Tailwind CSS
-- **State Management**: React Context API
+- **State Management**: Redux Toolkit
 - **Testing**: Jest, React Testing Library
-- **Visualization**: Custom charts/components (e.g., ErrorTrendChart, ValidationChart)
-- **API Communication**: Custom service layer (src/services/api.js)
 
-#### **Backend**
-- **Framework**: Django (Python)
-- **API**: Django REST Framework (DRF)
-- **Parsing Logic**:  
-  - Rule-based and heuristic parsing (address_parser/services/)
-  - LLM integration for advanced parsing (llm_parser.py, llm_utils.py, etc.)
-  - Scoring and validation modules (comparison_scoring.py, heuristic_scoring.py, llm_scoring.py)
-- **Geocoding**: Custom utility (utils/geocode.py)
-- **Database**: SQLite (default, can be swapped for production)
-- **Admin Interface**: Django Admin
-- **Logging**: Custom logger (utils/logger.py)
-- **Documentation**: Swagger/OpenAPI via drf-yasg (staticfiles/drf-yasg/)
+### Backend
+- **Framework**: FastAPI (Python)
+- **Authentication**: JWT via OAuth2
+- **Database**: PostgreSQL (orders, products, users)
+- **Cache**: Redis (sessions, cart, product listings)
+- **Search**: Elasticsearch (product search)
+- **Storage**: AWS S3 (product images, assets)
+
+### AI/ML
+- **Recommendations**: OpenAI API for personalized product suggestions
+- **Search Ranking**: Custom ML model for relevance scoring
+
+### External Services
+- **Payments**: Stripe API
+- **Email Notifications**: SendGrid
+- **Maps/Delivery Tracking**: Google Maps API
+
+### DevOps
 - **Containerization**: Docker, docker-compose
-
-#### **Other**
-- **CI/CD**: GitLab CI (gitlab-ci-saas.yml)
-- **Static Assets**: Served via Django staticfiles
+- **CI/CD**: GitHub Actions
+- **Cloud**: AWS (ECS, RDS, ElastiCache, S3)
 
 ---
 
-## 5. **Summary Table**
+## Data Flow
 
-| Layer      | Technology         | Purpose/Role                                      |
-|------------|--------------------|---------------------------------------------------|
-| Frontend   | React, Vite, Tailwind | User dashboard, validation, analytics, config   |
-| Backend    | Django, DRF        | API, parsing orchestration, validation, logging   |
-| Parsing    | Python modules     | Rule-based, heuristic, LLM parsing, scoring       |
-| Database   | SQLite (default)   | Store addresses, logs, configs, results           |
-| Geocoding  | Custom Python      | Address enrichment with lat/lon                   |
-| Docs       | drf-yasg, Swagger  | API documentation                                 |
-| DevOps     | Docker, GitLab CI  | Deployment, containerization, automation          |
-
----
-
-## 6. **Conclusion**
-
-The Address Parser accelerator is a robust, extensible platform for transforming raw address data into structured, validated, and enriched information. It combines traditional parsing with modern AI/LLM techniques, provides a rich dashboard for monitoring and validation, and is built with scalable, maintainable technologies suitable for enterprise data quality workflows.
-
-User: Can you now provide me a detailed analysis on its confidence/scoring metrics strategies and how it generates them for LLM/heuristic processes
-
-GitHub Copilot: Certainly! Here’s a detailed analysis of the confidence/scoring metrics strategies in your Address Parser accelerator, focusing on both LLM-based and heuristic processes.
-
----
-
-## 1. **Purpose of Scoring/Confidence Metrics**
-
-The scoring/confidence metrics are designed to:
-- Quantify the reliability of parsed address results.
-- Enable automated validation, ranking, and filtering of outputs.
-- Provide transparency and explainability for users and downstream systems.
-- Support continuous improvement by highlighting ambiguous or low-confidence parses.
-
----
-
-## 2. **Heuristic Scoring Strategies**
-
-### **How Heuristic Scoring Works**
-
-Heuristic scoring uses rule-based logic and domain knowledge to assign confidence scores to parsed address components. The process typically involves:
-
-- **Component Presence**: Checks if essential address fields (street, city, postal code, etc.) are present.
-- **Pattern Matching**: Validates components against regex patterns (e.g., postal code formats, street name conventions).
-- **Dictionary/Reference Checks**: Compares parsed values against known lists (e.g., ISO country codes, city names).
-- **Consistency Checks**: Ensures logical consistency (e.g., postal code matches city, state is valid for country).
-- **Penalty/Bonus System**: Applies penalties for missing/ambiguous fields and bonuses for high-confidence matches.
-
-### **Typical Heuristic Scoring Flow**
-
-1. **Initial Score Assignment**:  
-   Each address starts with a base score (e.g., 100).
-
-2. **Field-by-Field Evaluation**:  
-   - For each required field:
-     - If present and valid: add or retain score.
-     - If missing or invalid: subtract penalty.
-   - For optional fields: smaller penalties/bonuses.
-
-3. **Pattern/Dictionary Validation**:  
-   - If a field matches a known pattern or dictionary: add bonus.
-   - If not: subtract penalty.
-
-4. **Aggregate Score Calculation**:  
-   - Sum all bonuses and penalties.
-   - Normalize to a 0–1 or 0–100 scale.
-
-5. **Thresholding**:  
-   - If score is above a threshold, mark as “confident.”
-   - If below, flag for review or fallback to LLM.
-
-### **Example Heuristic Scoring Pseudocode**
-
-```python
-score = 100
-if not address['postal_code']:
-    score -= 20
-if not valid_city(address['city']):
-    score -= 10
-if matches_pattern(address['street']):
-    score += 5
-# ... more rules ...
-confidence = score / 100  # Normalize to 0–1
-```
-
----
-
-## 3. **LLM-Based Scoring Strategies**
-
-### **How LLM Scoring Works**
-
-LLM (Large Language Model) scoring leverages the model’s own output and/or post-processing logic to estimate confidence. Strategies include:
-
-- **Model-Generated Confidence**:  
-  Some LLMs can output a confidence score or probability for each token or field.
-- **Agreement with Heuristics**:  
-  If LLM output matches heuristic/rule-based output, confidence is boosted.
-- **Post-Processing Heuristics**:  
-  After LLM parsing, apply similar checks as above (presence, pattern, dictionary) to parsed fields.
-- **Ensemble/Hybrid Scoring**:  
-  Combine LLM and heuristic scores, possibly with weighted averages or voting.
-
-### **Typical LLM Scoring Flow**
-
-1. **LLM Output Parsing**:  
-   - LLM returns structured address fields (possibly with its own confidence/probabilities).
-
-2. **Field Validation**:  
-   - Each field is checked for presence, validity, and pattern match.
-   - Assign sub-scores per field.
-
-3. **Aggregate LLM Confidence**:  
-   - If LLM provides per-field confidence, aggregate (mean, min, etc.).
-   - If not, use post-processing heuristics to estimate.
-
-4. **Hybrid/Ensemble Adjustment**:  
-   - If both LLM and heuristic scores are available, combine:
-     - `final_score = alpha * llm_score + (1 - alpha) * heuristic_score`
-   - Alpha is a tunable parameter.
-
-5. **Explainability**:  
-   - Store reasons for deductions/bonuses for transparency.
-
-### **Example LLM Scoring Pseudocode**
-
-```python
-llm_score = llm_output.get('confidence', None)
-if llm_score is None:
-    llm_score = heuristic_score(parsed_fields)
-if fields_agree_with_heuristics(parsed_fields):
-    llm_score += 0.1  # Boost for agreement
-final_score = min(llm_score, 1.0)
-```
-
----
-
-## 4. **Implementation in Your Codebase**
-
-### **Relevant Files**
-- `address_parser/services/heuristic_scoring.py`: Implements rule-based scoring logic.
-- `address_parser/services/llm_scoring.py`: Handles LLM output scoring, possibly including hybrid strategies.
-- `address_parser/services/comparison_scoring.py`: May compare outputs from different methods and score accordingly.
-- `address_parser/services/parsing_accuracy.py`: Likely used for evaluating and benchmarking scoring accuracy.
-
-### **Key Features**
-- **Modular Scoring Functions**: Each scoring method is encapsulated in its own module for maintainability.
-- **Field-Level and Aggregate Scores**: Both per-field and overall confidence metrics are computed.
-- **Explainability**: Scoring functions likely return not just a score, but also reasons or logs for each deduction/bonus.
-- **Thresholds and Fallbacks**: Low-confidence parses can be flagged for review or re-parsed with a different method.
-
----
-
-## 5. **Summary Table**
-
-| Strategy         | Methodology                                      | Output                | Use Case                        |
-|------------------|--------------------------------------------------|-----------------------|---------------------------------|
-| Heuristic        | Rule-based, pattern/dictionary checks            | Score (0–1 or 0–100)  | Fast, explainable, deterministic|
-| LLM              | Model output, post-processing heuristics         | Score (probability)   | Handles ambiguity, complex cases|
-| Hybrid/Ensemble  | Weighted average or voting of above              | Score (0–1)           | Best of both worlds             |
-
----
-
-## 6. **Conclusion**
-
-The Address Parser accelerator uses a layered scoring/confidence system:
-- **Heuristic scoring** for fast, explainable, and deterministic confidence estimation.
-- **LLM scoring** for handling ambiguous or complex cases, with optional model-generated or post-processed confidence.
-- **Hybrid strategies** to combine strengths, ensuring robust, transparent, and actionable confidence metrics for every parsed address.
+1. User browses products via React frontend
+2. Frontend calls FastAPI backend via REST API
+3. Backend reads product catalog from PostgreSQL
+4. Redis caches session, cart, and frequently accessed product data
+5. Elasticsearch handles product search queries
+6. OpenAI API generates personalized recommendations
+7. Orders trigger Stripe payment processing
+8. Order confirmation and shipping updates sent via SendGrid
+9. Delivery tracking powered by Google Maps API
