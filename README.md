@@ -73,35 +73,87 @@ Generated files will appear in the `output/` directory.
 
 ## 🛠️ Features
 
-- **Azure Infrastructure Diagrams** from Terraform, Bicep, ARM templates
-- **Azure Export Import** from live Azure environment JSON exports
-- **Application Architecture Diagrams** from codebase analysis
-- **Multi-format Output**: PNG, GraphViz DOT, and editable Draw.io
-- **Reusable Config**: Centralized styles, colors, and icon mappings
+- **AI-Powered Diagram Generation** from descriptions, codebases, or GitHub repos
+- **Architecture Diagrams** — layered PNG diagrams via the `diagrams` library, exported as PNG, DOT, and Draw.io
+- **Sequence Diagrams** — Mermaid `.md` files that render natively in GitHub READMEs and VSCode
+- **Multiple Input Sources**: inline text, description files, local codebase paths, GitHub URLs
+- **Model Selection**: `gpt-4o-mini` (default, cheap) or `gpt-4o` (for complex repos)
+- **Human Review Pattern**: scoring/confidence workflows with feedback loops
+- **LLM Provider Support**: AWS Bedrock, Azure OpenAI, generic OpenAI
 
 ## 📖 Usage
+
+### Input Sources
 
 ```bash
 # From an inline description:
 python scripts/generate.py --description "A FastAPI backend with PostgreSQL and Redis" --name my_app
 
 # From a description file:
-python scripts/generate.py --file templates/azure_three_tier.txt --name azure_app --run
+python scripts/generate.py --file description.txt --name my_app --run
 
-# From a codebase path:
+# From a local codebase path:
 python scripts/generate.py --path /path/to/your/project --name my_app --run
 
 # From a GitHub repository:
 python scripts/generate.py --github https://github.com/owner/repo --name my_app --run
 
-
-python scripts/generate.py --github https://github.com/aws-samples/francis-genai-rag-chatbot --name rag_chatbot_app --run
-
-
-
-python scripts/generate.py --file description.txt --name address_parser --run
-
-
+# From a GitHub repository subfolder:
+python scripts/generate.py --github https://github.com/owner/repo/tree/main/subfolder --name my_app --run
 ```
 
-Generated files appear in `output/` as PNG, DOT, and Draw.io formats.
+### Diagram Types
+
+#### Architecture Diagram (default)
+Generates a layered architecture diagram as PNG, DOT, and Draw.io files in `output/`.
+
+```bash
+python scripts/generate.py --file description.txt --name my_app --type architecture --run
+```
+
+Output files:
+- `output/my_app.png` — rendered architecture diagram
+- `output/my_app.dot` — GraphViz source
+- `output/my_app.drawio` — editable Draw.io file
+
+#### Sequence Diagram (Mermaid)
+Generates a Mermaid sequence diagram saved as a `.md` file. Renders natively in GitHub READMEs and VSCode (with the "Markdown Preview Mermaid Support" extension).
+
+```bash
+python scripts/generate.py --file description.txt --name my_app --type sequence
+```
+
+Output file:
+- `output/my_app_sequence.md` — Mermaid sequence diagram
+
+To preview in VSCode: open the file and press `Cmd+Shift+V`.
+
+### Model Selection
+
+```bash
+# Default: gpt-4o-mini (fast, cheap — recommended for most use cases)
+python scripts/generate.py --file description.txt --name my_app --run
+
+# Use gpt-4o for complex or large repositories
+python scripts/generate.py --github https://github.com/owner/repo --name my_app --model gpt-4o --run
+```
+
+### All Options
+
+```
+usage: generate.py [-h] (--description | --file | --path | --github) --name NAME
+                   [--type {architecture,sequence}] [--model MODEL]
+                   [--run] [--script-output] [--api-key]
+
+  --description, -d   Inline description of the architecture
+  --file, -f          Path to a .txt description file
+  --path, -p          Path to a local project directory
+  --github, -g        GitHub repository URL
+  --name, -n          Output diagram name (used as filename)
+  --type, -t          Diagram type: architecture (default) or sequence
+  --model, -m         OpenAI model (default: gpt-4o-mini)
+  --run, -r           Auto-run the generated script after saving
+  --api-key           OpenAI API key (overrides OPENAI_API_KEY env var)
+```
+
+Generated files appear in `output/`.

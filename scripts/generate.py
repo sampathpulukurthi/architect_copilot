@@ -67,10 +67,17 @@ def parse_args():
         help="Output diagram name (used as filename, e.g. my_app → output/my_app.png)",
     )
     parser.add_argument(
+        "--type", "-t",
+        type=str,
+        choices=["architecture", "sequence"],
+        default="architecture",
+        help="Diagram type: 'architecture' (default, PNG via diagrams lib) or 'sequence' (Mermaid .md file)",
+    )
+    parser.add_argument(
         "--model", "-m",
         type=str,
-        default="gpt-4o",
-        help="OpenAI model to use (default: gpt-4o)",
+        default="gpt-4o-mini",
+        help="OpenAI model to use (default: gpt-4o-mini, use gpt-4o for complex repos)",
     )
     parser.add_argument(
         "--run", "-r",
@@ -107,6 +114,11 @@ def main():
     output_dir = Path(__file__).resolve().parent.parent / "output"
     output_dir.mkdir(exist_ok=True)
 
+    diagram_type = args.type
+    is_sequence = diagram_type == "sequence"
+
+    print(f"🎨 Diagram type: {diagram_type}")
+
     # Initialize AI generator
     try:
         generator = AIDiagramGenerator(api_key=args.api_key, model=args.model)
@@ -114,11 +126,11 @@ def main():
         print(f"❌ {e}")
         sys.exit(1)
 
-    # Generate diagram script
+    # Generate diagram
     if args.description:
         print(f"📝 Generating diagram from description...")
         print(f"   Description: {args.description[:80]}{'...' if len(args.description) > 80 else ''}")
-        script = generator.generate_from_description(args.description, args.name)
+        script = generator.generate_from_description(args.description, args.name, diagram_type=diagram_type)
 
     elif args.file:
         file_path = Path(args.file)
@@ -131,7 +143,7 @@ def main():
             sys.exit(1)
         print(f"📄 Reading description from: {args.file}")
         print(f"   Preview: {description[:80]}{'...' if len(description) > 80 else ''}")
-        script = generator.generate_from_description(description, args.name)
+        script = generator.generate_from_description(description, args.name, diagram_type=diagram_type)
 
     elif args.path:
         print(f"🔍 Analyzing codebase: {args.path}")
@@ -143,7 +155,7 @@ def main():
             sys.exit(1)
 
         print(f"   Detected tech stack: {', '.join(analyzer.analyze()['tech_stack']) or 'Unknown'}")
-        script = generator.generate_from_codebase(summary, args.name)
+        script = generator.generate_from_codebase(summary, args.name, diagram_type=diagram_type)
 
     elif args.github:
         print(f"🐙 Fetching GitHub repository: {args.github}")
@@ -152,32 +164,46 @@ def main():
                 data = gh.analyze()
                 summary = gh.format_for_prompt()
                 print(f"   Detected tech stack: {', '.join(data.get('tech_stack', [])) or 'Unknown'}")
-                script = generator.generate_from_codebase(summary, args.name)
+                script = generator.generate_from_codebase(summary, args.name, diagram_type=diagram_type)
         except (ValueError, RuntimeError) as e:
             print(f"❌ {e}")
             sys.exit(1)
 
-    # Save the generated script
-    saved_path = generator.save_script(script, script_output)
-    print(f"\n📄 Generated script preview (first 20 lines):")
-    print("-" * 50)
-    for line in script.splitlines()[:20]:
-        print(line)
-    print("-" * 50)
-
-    # Optionally run it
-    if args.run:
-        print(f"\n🚀 Running generated script...")
-        success = generator.execute_script(saved_path)
-        if success:
-            print(f"\n✅ Diagram generated successfully!")
-            print(f"   Check the output/ directory for PNG, DOT, and Draw.io files.")
-        else:
-            print(f"\n⚠️  Script ran with errors. Check the output above.")
-            print(f"   You can manually edit and re-run: {saved_path}")
+    # Save output
+    if is_sequence:
+        # Save Mermaid diagram as a .md file
+        mermaid_output = output_dir / f"{args.name}_sequence.md"
+        mermaid_content = f"# {args.name} - Sequence Diagram\n\n```mermaid\n{script}\n```\n"
+        mermaid_output.write_text(mermaid_content, encoding="utf-8")
+        print(f"\n✅ Mermaid sequence diagram saved: {mermaid_output}")
+        print(f"   Open in GitHub or any Mermaid-compatible viewer to render.")
+        print(f"\n📄 Preview:")
+        print("-" * 50)
+        for line in script.splitlines()[:30]:
+            print(line)
+        print("-" * 50)
     else:
-        print(f"\n✅ Script saved. To generate the diagram, run:")
-        print(f"   python {saved_path}")
+        # Save the generated Python script
+        saved_path = generator.save_script(script, script_output)
+        print(f"\n📄 Generated script preview (first 20 lines):")
+        print("-" * 50)
+        for line in script.splitlines()[:20]:
+            print(line)
+        print("-" * 50)
+
+        # Optionally run it
+        if args.run:
+            print(f"\n🚀 Running generated script...")
+            success = generator.execute_script(saved_path)
+            if success:
+                print(f"\n✅ Diagram generated successfully!")
+                print(f"   Check the output/ directory for PNG, DOT, and Draw.io files.")
+            else:
+                print(f"\n⚠️  Script ran with errors. Check the output above.")
+                print(f"   You can manually edit and re-run: {saved_path}")
+        else:
+            print(f"\n✅ Script saved. To generate the diagram, run:")
+            print(f"   python {saved_path}")
 
 
 if __name__ == "__main__":

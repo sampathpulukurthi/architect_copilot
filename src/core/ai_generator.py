@@ -21,6 +21,32 @@ MODEL_PRICING = {
     "gpt-3.5-turbo":        {"input": 0.50,  "output": 1.50},
 }
 
+MERMAID_SYSTEM_PROMPT = """
+You are an expert software architect specializing in creating Mermaid.js sequence diagrams.
+
+Your job is to generate a complete Mermaid sequence diagram that shows the request/response
+flow between components based on the project description or codebase provided.
+
+## Rules
+
+1. ALWAYS output ONLY valid Mermaid syntax — no markdown fences, no explanation text.
+2. Start with: sequenceDiagram
+3. Use short, clear participant names (no spaces — use underscores or CamelCase).
+4. Show the key user-facing flows: typical request from user through all layers to data/external services and back.
+5. Include:
+   - Actor (end user)
+   - Frontend component
+   - Backend API
+   - Any middleware (auth, cache checks)
+   - Database or storage reads/writes
+   - External API calls (LLM, payment, email, etc.)
+   - Response path back to user
+6. Use Notes (Note over X,Y: text) sparingly to clarify key decisions (e.g., cache hit/miss).
+7. Use alt/else blocks for important conditional flows (e.g., cache hit vs miss, auth success vs failure).
+8. Keep it focused — show the 1-2 most important user flows only. Do NOT try to show every possible flow.
+9. Do NOT include markdown, backticks, or any text outside the Mermaid syntax.
+"""
+
 SYSTEM_PROMPT = """
 You are an expert software architect and Python developer specializing in creating
 architecture diagrams using the `diagrams` Python library (mingrammer/diagrams).
@@ -185,8 +211,11 @@ class AIDiagramGenerator:
         self.client = OpenAI(api_key=self.api_key)
         self.model = model
 
-    def generate_from_description(self, description: str, diagram_name: str) -> str:
+    def generate_from_description(self, description: str, diagram_name: str, diagram_type: str = "architecture") -> str:
         """Generate a diagram script from a natural language description."""
+        if diagram_type == "sequence":
+            return self._generate_mermaid_from_description(description, diagram_name)
+
         user_prompt = f"""
 Generate a Python architecture diagram script for the following:
 
@@ -197,8 +226,38 @@ Description:
 """
         return self._call_llm(user_prompt)
 
-    def generate_from_codebase(self, codebase_summary: str, diagram_name: str) -> str:
+    def _generate_mermaid_from_description(self, description: str, diagram_name: str) -> str:
+        """Generate a Mermaid sequence diagram from a description."""
+        user_prompt = f"""Generate a Mermaid sequence diagram for the following project:
+
+Project name: {diagram_name}
+
+Description:
+{description}
+"""
+        return self._call_llm(user_prompt, system_prompt=MERMAID_SYSTEM_PROMPT)
+
+    def generate_mermaid_from_codebase(self, codebase_summary: str, diagram_name: str) -> str:
+        """Generate a Mermaid sequence diagram from a codebase analysis summary."""
+        max_chars = 60_000
+        if len(codebase_summary) > max_chars:
+            print(f"   ⚠️  Summary truncated from {len(codebase_summary):,} to {max_chars:,} chars to fit model token limit.")
+            codebase_summary = codebase_summary[:max_chars] + "\n... [truncated for token limit]"
+
+        user_prompt = f"""Analyze the following project and generate a Mermaid sequence diagram.
+
+Project name: {diagram_name}
+
+{codebase_summary}
+
+Focus on the primary user-facing request flow through all layers.
+"""
+        return self._call_llm(user_prompt, system_prompt=MERMAID_SYSTEM_PROMPT)
+
+    def generate_from_codebase(self, codebase_summary: str, diagram_name: str, diagram_type: str = "architecture") -> str:
         """Generate a diagram script from a codebase analysis summary."""
+        if diagram_type == "sequence":
+            return self.generate_mermaid_from_codebase(codebase_summary, diagram_name)
         # ~4 chars per token; reserve ~8K tokens for system prompt + output → 22K token budget → 88K chars
         # Use a conservative 60K chars (~15K tokens) to stay well within gpt-4o's 30K TPM limit
         max_chars = 60_000
@@ -222,13 +281,13 @@ Focus on:
 """
         return self._call_llm(user_prompt)
 
-    def _call_llm(self, user_prompt: str) -> str:
+    def _call_llm(self, user_prompt: str, system_prompt: Optional[str] = None) -> str:
         """Call the OpenAI API and return the generated script."""
-        print(f"🤖 Calling {self.model} to generate diagram script...")
+        print(f"🤖 Calling {self.model} to generate diagram...")
         response = self.client.chat.completions.create(
             model=self.model,
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt or SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
             temperature=0.2,
@@ -241,6 +300,9 @@ Focus on:
             raw = "\n".join(lines)
 
         self._print_cost(response.usage)
+        # Only sanitize architecture scripts, not Mermaid
+        if system_prompt == MERMAID_SYSTEM_PROMPT:
+            return raw
         return self._sanitize_script(raw)
 
     def _print_cost(self, usage) -> None:
