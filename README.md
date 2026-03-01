@@ -78,6 +78,10 @@ Generated files will appear in the `output/` directory.
 - **Sequence Diagrams** — Mermaid `.md` files that render natively in GitHub READMEs and VSCode
 - **Multiple Input Sources**: inline text, description files, local codebase paths, GitHub URLs
 - **Model Selection**: `gpt-4o-mini` (default, cheap) or `gpt-4o` (for complex repos)
+- **Self-Healing Script Generation**: auto-retries with LLM fixes up to 3 times, graceful failure messages
+- **Auto-Download Framework Logos**: web search for missing logos (Streamlit, Gatsby, etc.) → Custom() nodes
+- **Verified Import Map**: SYSTEM_PROMPT uses only valid class names from installed `diagrams` library
+- **Token Limit Handling**: auto-truncates large codebase summaries to fit model context windows
 - **Human Review Pattern**: scoring/confidence workflows with feedback loops
 - **LLM Provider Support**: AWS Bedrock, Azure OpenAI, generic OpenAI
 
@@ -97,6 +101,8 @@ python scripts/generate.py --path /path/to/your/project --name my_app --run
 
 # From a GitHub repository:
 python scripts/generate.py --github https://github.com/owner/repo --name my_app --run
+python scripts/generate.py --github https://github.com/patchy631/ai-engineering-hub/blob/main/Website-to-API-with-FireCrawl/app.py --name firecrawl_app --run
+
 
 # From a GitHub repository subfolder:
 python scripts/generate.py --github https://github.com/owner/repo/tree/main/subfolder --name my_app --run
@@ -137,6 +143,24 @@ python scripts/generate.py --file description.txt --name my_app --run
 # Use gpt-4o for complex or large repositories
 python scripts/generate.py --github https://github.com/owner/repo --name my_app --model gpt-4o --run
 ```
+
+### Self-Healing Script Generation
+
+If the generated diagram script fails to run, the toolkit automatically:
+1. Sends the error + script back to the LLM for fixing
+2. Retries up to 3 times
+3. Returns a user-friendly error message if all retries fail
+
+No manual intervention needed — the system fixes common import errors, missing dependencies, and syntax issues automatically.
+
+### Auto-Download Framework Logos
+
+When the LLM references frameworks not in the `diagrams` library (e.g., Streamlit, Gatsby, Express), the toolkit:
+1. Searches the web for the official logo
+2. Downloads and saves it to `assets/`
+3. Uses it as a `Custom()` node in the diagram
+
+This ensures diagrams always have accurate, branded icons without manual logo management.
 
 ### All Options
 

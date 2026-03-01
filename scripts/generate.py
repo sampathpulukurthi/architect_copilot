@@ -194,13 +194,13 @@ def main():
         # Optionally run it
         if args.run:
             print(f"\n🚀 Running generated script...")
-            success = generator.execute_script(saved_path)
+            success, error_msg = generator.execute_script(saved_path)
             if success:
                 print(f"\n✅ Diagram generated successfully!")
                 print(f"   Check the output/ directory for PNG, DOT, and Draw.io files.")
             else:
-                print(f"\n⚠️  Script ran with errors. Check the output above.")
-                print(f"   You can manually edit and re-run: {saved_path}")
+                print(f"\n❌ {error_msg}")
+                print(f"   Saved script: {saved_path}")
         else:
             print(f"\n✅ Script saved. To generate the diagram, run:")
             print(f"   python {saved_path}")

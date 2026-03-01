@@ -40,6 +40,10 @@ platformdirs==4.5.0
 openai>=1.0.0
 python-dotenv>=1.0.0
 
+# Logo downloading and image processing
+requests>=2.31.0
+Pillow>=10.0.0
+
 # Optional: For ARM/Bicep template parsing
 # azure-mgmt-resource>=23.0.0
 # pybicep>=0.4.0

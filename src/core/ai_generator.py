@@ -64,16 +64,16 @@ diagram based on the project information or description provided by the user.
    - `from diagrams.onprem.database import PostgreSQL, MySQL, MongoDB, Cassandra, Oracle, Neo4J, Mariadb, Mssql, Clickhouse, Cockroachdb, Couchdb, Couchbase, Dgraph, Hbase, Influxdb, Janusgraph`  ← NO Redis/Memcached here
    - `from diagrams.onprem.inmemory import Redis, Memcached`  ← Redis and Memcached ONLY come from here
    - `from diagrams.onprem.queue import Kafka, RabbitMQ, ActiveMQ, Celery, Nats, Zeromq`
-   - `from diagrams.onprem.network import Internet, Nginx, Apache, Haproxy, Traefik, Envoy, Linuxvirtualserver`  ← use Haproxy for generic load balancers
-   - `from diagrams.onprem.storage import S3 as OnpremS3, Glusterfs, Ceph`
+   - `from diagrams.onprem.network import Internet, Nginx, Apache, Haproxy, Traefik, Envoy, Kong, Istio, Zookeeper`  ← use Haproxy for generic load balancers
+   - `from diagrams.onprem.storage import Glusterfs, Ceph, Portworx`  ← use Glusterfs/Ceph for generic object/block storage; S3/Minio do NOT exist here — use diagrams.aws.storage.S3 for AWS S3
    - `from diagrams.onprem.mlops import Mlflow, Polyaxon`
    - `from diagrams.custom import Custom`  ← use for LLM providers with logos: Custom("LLM", "assets/LLM.png")
-   - `from diagrams.programming.framework import Fastapi, Flask, Django, Rails, Spring, Vue, React, Angular, Backbone, Ember, Gatsby, Graphql, Laravel`
+   - `from diagrams.programming.framework import Fastapi, Flask, Django, Rails, Spring, Vue, React, Angular, Backbone, Ember, Graphql, Laravel, NextJs, Svelte, Flutter`  ← NO Streamlit, NO Gatsby here; use Server() for Streamlit apps
    - `from diagrams.programming.language import Python, JavaScript, TypeScript, Java, Go, Rust, Cpp, Csharp, Ruby, Swift, Kotlin, Php, Scala, Bash, R`
    - `from diagrams.generic.storage import Storage`
    - `from diagrams.generic.compute import Rack`  ← ONLY Rack exists here, NOT Server
    - `from diagrams.generic.network import Firewall, Router, Subnet, Switch, VPN`  ← ONLY these 5 exist here, NEVER LoadBalancers or LoadBalancer
-   - `from diagrams.generic.os import Ubuntu, Windows, Centos, Debian, Redhat`
+   - `from diagrams.generic.os import Ubuntu, Windows, Centos, Debian, RedHat`  ← note: RedHat not Redhat
    - `from diagrams.generic.place import Datacenter`
    - `from diagrams.saas.alerting import Newrelic, Opsgenie, Pagerduty`
    - `from diagrams.saas.analytics import Snowflake, Stitch`
@@ -91,14 +91,14 @@ diagram based on the project information or description provided by the user.
    - `from diagrams.azure.security import KeyVaults`
    - `from diagrams.azure.integration import ServiceBus`
    - `from diagrams.azure.analytics import LogAnalyticsWorkspaces`
-   - `from diagrams.aws.compute import EC2, Lambda, ECS, EKS`
-   - `from diagrams.aws.database import RDS, Dynamodb, ElastiCache`
-   - `from diagrams.aws.network import ELB, APIGateway, CloudFront, Route53`
+   - `from diagrams.aws.compute import EC2, Lambda, ECS, EKS, Fargate, ElasticBeanstalk`
+   - `from diagrams.aws.database import RDS, Dynamodb, ElastiCache, Aurora, Redshift, Neptune, DocumentDB`
+   - `from diagrams.aws.network import ELB, ALB, NLB, APIGateway, CloudFront, Route53, VPC`
    - `from diagrams.aws.storage import S3`
    - `from diagrams.aws.security import IAM, KMS`
    - `from diagrams.aws.ml import Bedrock, Sagemaker, SagemakerModel, Kendra, Comprehend, Textract, Rekognition`  ← use for AWS AI/ML services
    - `from diagrams.azure.ml import AzureOpenAI, CognitiveServices, MachineLearningServiceWorkspaces, BotServices`  ← use for Azure AI/ML services
-   - NEVER use: SQLite, Chroma, Pinecone, OpenAI, LangChain — use generic nodes (Server, Storage, Rack) for these instead
+   - NEVER use: SQLite, Chroma, Pinecone, OpenAI, LangChain, Streamlit, Gatsby, Minio — use generic nodes (Server, Storage, Rack) for these instead
    - NEVER use: diagrams.saas.payment, diagrams.saas.email, diagrams.saas.monitoring — these modules do NOT exist
    - NEVER use: LoadBalancers or LoadBalancer from diagrams.generic.network — use Haproxy from diagrams.onprem.network instead
    - NEVER import Redis or Memcached from diagrams.onprem.database — they ONLY exist in diagrams.onprem.inmemory
@@ -344,6 +344,57 @@ Focus on:
                 script = script.replace(pathlib_import + "\n", "")
                 script = pathlib_import + "\n" + script
 
+        # 2-pre. Auto-download missing Custom() logos and convert invalid framework imports to Custom()
+        from .logo_downloader import ensure_logo_exists
+        
+        project_root = Path(__file__).resolve().parent.parent.parent
+        
+        # Find all Custom() calls with relative asset paths
+        custom_pattern = r'Custom\((["\'])([^"\']+)\1,\s*(["\'])([^"\']+)\3\)'
+        for match in re.finditer(custom_pattern, script):
+            label = match.group(2)
+            img_path = match.group(4)
+            
+            if not img_path.startswith("/"):
+                abs_path = ensure_logo_exists(img_path, project_root)
+                if not abs_path:
+                    # Logo download failed — replace with Server()
+                    script = script.replace(match.group(0), f'Server("{label}")')
+        
+        # Convert invalid framework imports to Custom() with auto-downloaded logos
+        INVALID_FRAMEWORKS = ["Streamlit", "Gatsby", "Nuxt", "Nuxtjs", "Express"]
+        for bad in INVALID_FRAMEWORKS:
+            # Remove from import lines
+            script = re.sub(rf",\s*{bad}\b", "", script)
+            script = re.sub(rf"\b{bad}\s*,\s*", "", script)
+            script = re.sub(rf"^from diagrams\.programming\.framework import {bad}\s*\n", "", script, flags=re.MULTILINE)
+            
+            # Replace usage with Custom() if logo exists, else Server()
+            if re.search(rf"\b{bad}\s*\(", script):
+                logo_path = f"assets/{bad.lower()}.png"
+                abs_path = ensure_logo_exists(logo_path, project_root)
+                
+                if abs_path:
+                    # Ensure Custom is imported
+                    if "from diagrams.custom import Custom" not in script:
+                        script = re.sub(
+                            r"((?:from diagrams[^\n]+\n)+)",
+                            lambda m: m.group(0) + "from diagrams.custom import Custom\n",
+                            script, count=1,
+                        )
+                    # Replace framework usage with Custom()
+                    script = re.sub(
+                        rf"\b{bad}\s*\(([^\)]+)\)",
+                        lambda m: f'Custom({m.group(1)}, "{abs_path}")',
+                        script,
+                    )
+                else:
+                    # Fallback to Server()
+                    script = re.sub(rf"\b{bad}\s*\(", "Server(", script)
+        
+        # Clean up any empty framework import lines
+        script = re.sub(r"^from diagrams\.programming\.framework import\s*$", "", script, flags=re.MULTILINE)
+
         # 2. Remove invalid imports from diagrams.onprem.database
         INVALID_DB = ["SQLite", "Sqlite", "Chroma", "Pinecone", "Weaviate", "Qdrant", "Redis", "Memcached"]
         for bad in INVALID_DB:
@@ -493,15 +544,61 @@ Focus on:
         print(f"✓ Diagram script saved: {output_path}")
         return str(path)
 
-    def execute_script(self, script_path: str) -> bool:
-        """Execute the generated diagram script using the same interpreter as this process."""
+    def execute_script(self, script_path: str, max_retries: int = 3) -> tuple[bool, str]:
+        """Execute the generated diagram script with a self-healing retry loop.
+
+        Returns:
+            (True, "") on success.
+            (False, error_message) if all retries are exhausted — never raises.
+        """
         import subprocess
-        print(f"⚙️  Running diagram script: {script_path}")
-        result = subprocess.run(
-            [sys.executable, script_path],
-            capture_output=False,
+
+        script_path = Path(script_path)
+
+        for attempt in range(1, max_retries + 1):
+            print(f"⚙️  Running diagram script (attempt {attempt}/{max_retries})...")
+            result = subprocess.run(
+                [sys.executable, str(script_path)],
+                capture_output=True,
+                text=True,
+            )
+            if result.stdout:
+                print(result.stdout, end="")
+            if result.stderr:
+                print(result.stderr, end="")
+
+            if result.returncode == 0:
+                return True, ""
+
+            error_output = (result.stderr or result.stdout or "Unknown error").strip()
+
+            if attempt == max_retries:
+                break
+
+            print(f"\n🔧 Fixing error with {self.model} (attempt {attempt}/{max_retries})...")
+            current_script = script_path.read_text(encoding="utf-8")
+            fix_prompt = f"""The following Python diagram script failed with an error.
+Fix the script so it runs without errors. Output ONLY the corrected Python code.
+
+Error:
+{error_output}
+
+Script:
+{current_script}
+"""
+            try:
+                fixed_script = self._call_llm(fix_prompt)
+                fixed_script = self._sanitize_script(fixed_script)
+                script_path.write_text(fixed_script, encoding="utf-8")
+                print(f"   ✏️  Script updated with fix.")
+            except Exception as e:
+                return False, f"Could not generate architecture diagram. LLM fix attempt failed: {e}"
+
+        return False, (
+            f"Could not generate architecture diagram after {max_retries} attempts. "
+            f"Last error: {error_output}\n"
+            f"Please try again or simplify your description."
         )
-        return result.returncode == 0
 
     @staticmethod
     def get_python_interpreter() -> str:
